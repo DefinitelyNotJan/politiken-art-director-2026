@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Jan Lönnqvist · Art Director · Politiken</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+    --bg: #0a0a0a;
+    --red: #E30613;
+    --red-dim: rgba(227,6,19,0.6);
+    --text: #ffffff;
+    --text-dim: rgba(255,255,255,0.6);
+    --text-muted: rgba(255,255,255,0.3);
+    --border: rgba(255,255,255,0.08);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html, body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', -apple-system, sans-serif;
+    overflow-x: hidden;
+    cursor: none;
+    -webkit-font-smoothing: antialiased;
+}
+
+#scroll-spacer { height: 1400vh; }
+
+#webgl {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+}
+
+/* Custom cursor */
+.cursor {
+    position: fixed;
+    width: 24px;
+    height: 24px;
+    border: 1.5px solid var(--red);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9999;
+    transform: translate(-50%, -50%);
+    transition: width 0.3s, height 0.3s, background 0.3s, border-color 0.3s;
+    mix-blend-mode: difference;
+}
+
+.cursor.hover {
+    width: 64px;
+    height: 64px;
+    background: rgba(227,6,19,0.08);
+    border-color: var(--text);
+}
+
+.cursor-dot {
+    position: fixed;
+    width: 5px;
+    height: 5px;
+    background: var(--red);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9999;
+    transform: translate(-50%, -50%);
+}
+
+/* Loader */
+#loader {
+    position: fixed;
+    inset: 0;
+    background: var(--bg);
+    z-index: 1000;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    transition: opacity 0.8s ease, visibility 0.8s;
+}
+
+#loader.done { opacity: 0; visibility: hidden; pointer-events: none; }
+
+.loader-text {
+    font-family: 'Syne', sans-serif;
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--red);
+    animation: loaderPulse 1.5s ease-in-out infinite;
+}
+
+.loader-bar {
+    width: 120px;
+    height: 2px;
+    background: var(--border);
+    border-radius: 1px;
+    overflow: hidden;
+}
+
+.loader-bar-fill {
+    height: 100%;
+    width: 0%;
+    background: var(--red);
+    animation: loaderFill 1.8s ease-in-out forwards;
+}
+
+@keyframes loaderPulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.6; }
+}
+
+@keyframes loaderFill { to { width: 100%; } }
+
+/* Editorial frame lines */
+.frame-line {
+    position: fixed;
+    z-index: 80;
+    pointer-events: none;
+}
+.frame-line.top { top: 24px; left: 24px; right: 24px; height: 1px; background: linear-gradient(to right, rgba(255,255,255,0.06), rgba(227,6,19,0.15), rgba(255,255,255,0.06)); }
+.frame-line.bottom { bottom: 24px; left: 24px; right: 24px; height: 1px; background: linear-gradient(to right, rgba(255,255,255,0.06), rgba(227,6,19,0.15), rgba(255,255,255,0.06)); }
+.frame-line.left { top: 24px; bottom: 24px; left: 24px; width: 1px; background: linear-gradient(to bottom, rgba(255,255,255,0.06), rgba(227,6,19,0.15), rgba(255,255,255,0.06)); }
+.frame-line.right { top: 24px; bottom: 24px; right: 24px; width: 1px; background: linear-gradient(to bottom, rgba(255,255,255,0.06), rgba(227,6,19,0.15), rgba(255,255,255,0.06)); }
+
+/* Navigation */
+nav {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    padding: 28px 48px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    z-index: 100;
+}
+
+.nav-logo {
+    font-family: 'Syne', sans-serif;
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.nav-logo .accent { color: var(--red); }
+
+.nav-links {
+    display: flex;
+    gap: 36px;
+}
+
+.nav-links a {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    text-decoration: none;
+    transition: color 0.3s;
+    cursor: none;
+}
+
+.nav-links a:hover { color: var(--red); }
+
+/* Content zones */
+.zone {
+    position: fixed;
+    z-index: 50;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.8s ease, transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.zone.active {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+/* Hero */
+.zone-hero {
+    bottom: 14vh;
+    left: 6vw;
+    max-width: 600px;
+    transform: translateY(40px);
+}
+
+.zone-hero.active { transform: translateY(0); }
+
+.hero-label {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--red);
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.hero-label::before {
+    content: '';
+    width: 36px;
+    height: 1.5px;
+    background: var(--red);
+}
+
+.hero-name {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(56px, 10vw, 110px);
+    font-weight: 800;
+    line-height: 0.88;
+    letter-spacing: -0.04em;
+    margin-bottom: 24px;
+}
+
+.hero-name .outline {
+    -webkit-text-stroke: 1.5px var(--text);
+    -webkit-text-fill-color: transparent;
+}
+
+.hero-role {
+    font-size: 15px;
+    font-weight: 400;
+    color: var(--text-dim);
+    line-height: 1.7;
+    max-width: 440px;
+}
+
+.hero-role strong {
+    color: var(--text);
+    font-weight: 500;
+}
+
+/* Side zones */
+.zone-side {
+    top: 50%;
+    max-width: 440px;
+    transform: translateY(-50%);
+}
+
+.zone-side.left {
+    left: 6vw;
+    transform: translateY(-50%) translateX(-60px);
+}
+
+.zone-side.left.active {
+    transform: translateY(-50%) translateX(0);
+}
+
+.zone-side.right {
+    right: 6vw;
+    text-align: right;
+    transform: translateY(-50%) translateX(60px);
+}
+
+.zone-side.right.active {
+    transform: translateY(-50%) translateX(0);
+}
+
+.zone-label {
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.zone-side.right .zone-label { justify-content: flex-end; }
+
+.zone-label::before {
+    content: '';
+    width: 24px;
+    height: 1px;
+}
+
+.zone-label.red { color: var(--red); }
+.zone-label.red::before { background: var(--red); }
+.zone-label.white { color: var(--text-dim); }
+.zone-label.white::before { background: var(--text-dim); }
+
+.zone-title {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(28px, 4vw, 48px);
+    font-weight: 700;
+    line-height: 1.08;
+    letter-spacing: -0.03em;
+    margin-bottom: 16px;
+}
+
+.zone-text {
+    font-size: 14px;
+    font-weight: 400;
+    color: var(--text-dim);
+    line-height: 1.8;
+}
+
+.zone-text .hl { color: var(--text); font-weight: 500; }
+
+.zone-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 22px;
+}
+
+.zone-side.right .zone-tags { justify-content: flex-end; }
+
+.tag {
+    padding: 8px 16px;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    border-radius: 100px;
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    transition: all 0.3s;
+}
+
+.tag:hover { border-color: var(--red); color: var(--red); }
+.tag.red { border-color: rgba(227,6,19,0.3); color: var(--red); }
+
+.zone-period {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text-muted);
+    letter-spacing: 0.04em;
+    margin-bottom: 6px;
+}
+
+/* CTA zone */
+.zone-cta {
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) translateY(40px);
+    text-align: center;
+    max-width: 560px;
+}
+
+.zone-cta.active {
+    transform: translate(-50%, -50%) translateY(0);
+}
+
+.cta-title {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(40px, 6vw, 72px);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1;
+    margin-bottom: 16px;
+}
+
+.cta-title .red { color: var(--red); }
+
+.cta-text {
+    font-size: 15px;
+    color: var(--text-dim);
+    line-height: 1.7;
+    margin-bottom: 36px;
+}
+
+.cta-buttons { display: flex; gap: 14px; justify-content: center; }
+
+.btn {
+    padding: 15px 32px;
+    font-size: 11px;
+    font-weight: 600;
+    font-family: inherit;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    text-decoration: none;
+    border-radius: 6px;
+    transition: all 0.3s;
+    cursor: none;
+}
+
+.btn-primary {
+    background: var(--red);
+    color: white;
+    border: none;
+}
+
+.btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 40px rgba(227, 6, 19, 0.25);
+}
+
+.btn-secondary {
+    background: transparent;
+    color: var(--text-dim);
+    border: 1px solid var(--border);
+}
+
+.btn-secondary:hover { border-color: var(--red); color: var(--red); }
+
+/* Progress bar */
+.progress-bar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 2px;
+    background: var(--red);
+    z-index: 101;
+    width: 0%;
+    transition: width 0.1s;
+}
+
+/* Zone marker */
+.zone-marker {
+    position: fixed;
+    right: 48px;
+    bottom: 48px;
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    z-index: 100;
+}
+
+.zone-marker .num {
+    color: var(--red);
+    margin-right: 10px;
+    font-weight: 600;
+}
+
+/* Scroll hint */
+.scroll-hint {
+    position: fixed;
+    bottom: 48px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    z-index: 100;
+    opacity: 1;
+    transition: opacity 0.5s;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+}
+
+.scroll-hint.hidden { opacity: 0; }
+
+.scroll-line {
+    width: 1px;
+    height: 32px;
+    background: linear-gradient(to bottom, var(--red), transparent);
+    animation: scrollPulse 2s infinite;
+}
+
+@keyframes scrollPulse {
+    0%, 100% { opacity: 0.3; transform: scaleY(0.6); }
+    50% { opacity: 1; transform: scaleY(1); }
+}
+
+/* Mobile */
+@media (max-width: 768px) {
+    body { cursor: auto; }
+    .cursor, .cursor-dot { display: none; }
+    nav { padding: 20px 24px; }
+    .nav-links { display: none; }
+    .zone-hero { left: 5vw; right: 5vw; bottom: 10vh; }
+    .zone-side { max-width: 85vw; }
+    .zone-side.left { left: 5vw; }
+    .zone-side.right { right: 5vw; }
+    .zone-marker { right: 24px; bottom: 24px; }
+    .cta-buttons { flex-direction: column; align-items: center; }
+    .frame-line { display: none; }
+}
+</style>
+</head>
+<body>
+
+<div id="loader">
+    <div class="loader-text">Politiken</div>
+    <div class="loader-bar"><div class="loader-bar-fill"></div></div>
+</div>
+
+<div class="cursor" id="cursor"></div>
+<div class="cursor-dot" id="cursorDot"></div>
+
+<!-- Editorial frame -->
+<div class="frame-line top"></div>
+<div class="frame-line bottom"></div>
+<div class="frame-line left"></div>
+<div class="frame-line right"></div>
+
+<canvas id="webgl"></canvas>
+<div class="progress-bar" id="progressBar"></div>
+
+<nav>
+    <div class="nav-logo">Politiken<span class="accent">.</span></div>
+    <div class="nav-links">
+        <a href="#" onclick="scrollToZone(0);return false;">Start</a>
+        <a href="#" onclick="scrollToZone(5);return false;">Experience</a>
+        <a href="#" onclick="scrollToZone(9);return false;">Contact</a>
+    </div>
+</nav>
+
+<!-- Zone 0: Hero -->
+<div class="zone zone-hero active" data-zone="0">
+    <div class="hero-label">Art Director</div>
+    <h1 class="hero-name">JAN<br><span class="outline">LÖNNQVIST</span></h1>
+    <p class="hero-role">13 years shaping visual identity for <strong>the world's most demanding brands</strong>. From IKEA's global guidelines to political campaign comms in Finland. Built for a newsroom that lives in sort, hvid og rød.</p>
+</div>
+
+<!-- Zone 1: GLS Group -->
+<div class="zone zone-side left" data-zone="1">
+    <div class="zone-label red">Current Role</div>
+    <div class="zone-period">2024 -- Present</div>
+    <h2 class="zone-title">GLS Group</h2>
+    <p class="zone-text">Group Graphic Designer managing <span class="hl">visual identity across 40+ countries</span>. Brand systems, campaign design, digital and print. Managing external agencies and freelancers. <span class="hl">AI-integrated production workflows</span> accelerating output without compromising craft.</p>
+    <div class="zone-tags">
+        <span class="tag red">40+ Countries</span>
+        <span class="tag red">Brand Systems</span>
+        <span class="tag">Print & Digital</span>
+        <span class="tag">AI Workflows</span>
+    </div>
+</div>
+
+<!-- Zone 2: DHL -->
+<div class="zone zone-side right" data-zone="2">
+    <div class="zone-label white">Agency</div>
+    <div class="zone-period">Feb 2024 -- Aug 2024</div>
+    <h2 class="zone-title">DHL</h2>
+    <p class="zone-text">Senior Graphic Designer. Led design and localization of a <span class="hl">year-long recruitment campaign across 12+ markets</span>. Multi-channel: LinkedIn, Instagram, TikTok, web. Hit <span class="hl">20% of annual lead target in month one</span>.</p>
+    <div class="zone-tags">
+        <span class="tag">12+ Markets</span>
+        <span class="tag">Multi-channel</span>
+        <span class="tag">Localization</span>
+    </div>
+</div>
+
+<!-- Zone 3: Rituals -->
+<div class="zone zone-side left" data-zone="3">
+    <div class="zone-label red">Full-time</div>
+    <div class="zone-period">Sep 2022 -- Feb 2024</div>
+    <h2 class="zone-title">Rituals</h2>
+    <p class="zone-text">Visual Specialist -- <span class="hl">in-store and OOH campaign design</span> for a premium lifestyle brand. Typography-driven, restrained, precise. The kind of visual discipline a newspaper art director needs daily.</p>
+    <div class="zone-tags">
+        <span class="tag red">In-Store</span>
+        <span class="tag red">OOH</span>
+        <span class="tag">Typography</span>
+        <span class="tag">Campaign</span>
+    </div>
+</div>
+
+<!-- Zone 4: HelloFresh -->
+<div class="zone zone-side right" data-zone="4">
+    <div class="zone-label white">Contract</div>
+    <div class="zone-period">Apr 2022 -- Sep 2022</div>
+    <h2 class="zone-title">HelloFresh</h2>
+    <p class="zone-text">Creative / DTP Lead managing <span class="hl">high-volume production across Benelux and France</span>. Recipe card design, tight deadlines, consistent quality. The speed and precision of a production pipeline -- not unlike a daily publication.</p>
+    <div class="zone-tags">
+        <span class="tag">High-Volume</span>
+        <span class="tag">Benelux & France</span>
+        <span class="tag">Deadline-Driven</span>
+    </div>
+</div>
+
+<!-- Zone 5: IKEA -->
+<div class="zone zone-side left" data-zone="5">
+    <div class="zone-label red">Contract</div>
+    <div class="zone-period">Oct 2019 -- Sep 2020</div>
+    <h2 class="zone-title">IKEA Group</h2>
+    <p class="zone-text">Graphic Artist -- one of the world's <span class="hl">most controlled brand identity systems</span>. Global guidelines applied with pixel-level precision. Led visual production for a campaign <span class="hl">saving an old-growth forest and sponsoring local sustainability initiatives</span>.</p>
+    <div class="zone-tags">
+        <span class="tag red">Global Guidelines</span>
+        <span class="tag red">Sustainability</span>
+        <span class="tag">Brand Identity</span>
+    </div>
+</div>
+
+<!-- Zone 6: Valve -->
+<div class="zone zone-side right" data-zone="6">
+    <div class="zone-label white">Agency</div>
+    <div class="zone-period">Mar 2019 -- Sep 2019</div>
+    <h2 class="zone-title">Valve Helsinki</h2>
+    <p class="zone-text"><span class="hl">Art Director</span> -- creative direction, concept development, moodboards, and visual direction. Client coordination balancing creative ambition with production timelines.</p>
+    <div class="zone-tags">
+        <span class="tag">Art Direction</span>
+        <span class="tag">Concept</span>
+        <span class="tag">Agency</span>
+    </div>
+</div>
+
+<!-- Zone 7: Helsinki Agencies -->
+<div class="zone zone-side left" data-zone="7">
+    <div class="zone-label red">Production Roots</div>
+    <div class="zone-period">2013 -- 2019</div>
+    <h2 class="zone-title">Helsinki<br>Agencies</h2>
+    <p class="zone-text">Five years across Helsinki agencies including <span class="hl">Cocomms -- a communications agency working with political lobbyists and Green Party member campaigns</span>. Plus Planex, Pixmill, Lönnberg, and Multiprint. Brand identities, political comms, corporate campaigns, illustration. Deep expertise in <span class="hl">prepress, typography, and print production</span> -- the craft foundation every editorial art director needs.</p>
+    <div class="zone-tags">
+        <span class="tag red">Political Comms</span>
+        <span class="tag red">Print</span>
+        <span class="tag">Typography</span>
+        <span class="tag">Prepress</span>
+    </div>
+</div>
+
+<!-- Zone 8: Why Politiken -->
+<div class="zone zone-side right" data-zone="8">
+    <div class="zone-label red">Why Politiken</div>
+    <h2 class="zone-title">Sort, hvid<br>og rød</h2>
+    <p class="zone-text">Politiken is one of the world's best-designed newspapers. That demands an art director who understands <span class="hl">typographic precision, editorial hierarchy, and visual restraint</span>. 13 years working inside the strictest brand systems in Europe -- IKEA, DHL, Rituals -- has built exactly that instinct. I design within constraints, not despite them. <span class="hl">Print is my foundation.</span> Typography is my obsession. And I know how to make sort, hvid og rød sing.</p>
+</div>
+
+<!-- Zone 9: CTA -->
+<div class="zone zone-cta" data-zone="9">
+    <h2 class="cta-title">Let's Make<br><span class="red">Headlines</span></h2>
+    <p class="cta-text">Ready to bring typographic precision, editorial craft, and brand systems expertise to Denmark's finest newspaper.</p>
+    <div class="cta-buttons">
+        <a href="https://definitelynotjan.github.io/Portfolio/" target="_blank" class="btn btn-primary">View Portfolio</a>
+        <a href="mailto:jan.lonnqvist@windowslive.com" class="btn btn-secondary">Get in Touch</a>
+    </div>
+</div>
+
+<div class="zone-marker"><span class="num">01</span><span id="zoneLabel">START</span></div>
+<div class="scroll-hint" id="scrollHint">Scroll<div class="scroll-line"></div></div>
+
+<div id="scroll-spacer"></div>
+
+<script type="importmap">
+{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { SVGLoader } from 'three/addons/loaders/SVGLoader.js';
+
+const isMobile = /Mobi|Android/i.test(navigator.userAgent) || window.innerWidth < 768;
+
+// ── CURSOR ──
+const cursorEl = document.getElementById('cursor');
+const cursorDot = document.getElementById('cursorDot');
+let mouseX = innerWidth / 2, mouseY = innerHeight / 2;
+let cursorX = mouseX, cursorY = mouseY;
+
+document.addEventListener('mousemove', e => {
+    mouseX = e.clientX;
+    mouseY = e.clientY;
+});
+
+document.querySelectorAll('a, .btn').forEach(el => {
+    el.addEventListener('mouseenter', () => cursorEl.classList.add('hover'));
+    el.addEventListener('mouseleave', () => cursorEl.classList.remove('hover'));
+});
+
+// ── LOADER ──
+setTimeout(() => document.getElementById('loader').classList.add('done'), 2200);
+
+// ── THREE.JS ──
+const canvas = document.getElementById('webgl');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setClearColor(0x0a0a0a);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.1;
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x0a0a0a, 0.008);
+
+const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.1, 1000);
+camera.position.set(0, 0, 20);
+
+// Post-processing
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloomPass = new UnrealBloomPass(
+    new THREE.Vector2(innerWidth, innerHeight),
+    0.3, 0.4, 0.9
+);
+composer.addPass(bloomPass);
+
+// ── LIGHTING ──
+scene.add(new THREE.AmbientLight(0x1a1a1a, 0.5));
+
+const keyLight = new THREE.DirectionalLight(0xffffff, 0.8);
+keyLight.position.set(5, 10, 10);
+scene.add(keyLight);
+
+const redLight = new THREE.PointLight(0xE30613, 1.5, 50);
+redLight.position.set(-6, 4, 8);
+scene.add(redLight);
+
+const coolLight = new THREE.PointLight(0x8888ff, 0.4, 40);
+coolLight.position.set(8, -4, -6);
+scene.add(coolLight);
+
+const rimLight = new THREE.DirectionalLight(0xffffff, 0.3);
+rimLight.position.set(-5, -3, -10);
+scene.add(rimLight);
+
+// ── POLITIKEN "P" LOGO ──
+// Build 3D extruded "P" shape procedurally
+const pShape = new THREE.Shape();
+// Outer rectangle of P
+pShape.moveTo(-2, -4);
+pShape.lineTo(-2, 4);
+pShape.lineTo(1.2, 4);
+// Top curve of P
+pShape.bezierCurveTo(3.2, 4, 3.2, 1.2, 1.2, 1.2);
+pShape.lineTo(-0.4, 1.2);
+pShape.lineTo(-0.4, -4);
+pShape.lineTo(-2, -4);
+
+// Inner hole of P
+const pHole = new THREE.Path();
+pHole.moveTo(-0.4, 2.0);
+pHole.lineTo(-0.4, 3.0);
+pHole.lineTo(1.0, 3.0);
+pHole.bezierCurveTo(2.0, 3.0, 2.0, 2.0, 1.0, 2.0);
+pHole.lineTo(-0.4, 2.0);
+pShape.holes.push(pHole);
+
+const extrudeSettings = {
+    steps: 1,
+    depth: 1.2,
+    bevelEnabled: true,
+    bevelThickness: 0.15,
+    bevelSize: 0.1,
+    bevelOffset: 0,
+    bevelSegments: 3
+};
+
+const pGeo = new THREE.ExtrudeGeometry(pShape, extrudeSettings);
+pGeo.center();
+
+const pMat = new THREE.MeshPhysicalMaterial({
+    color: 0xE30613,
+    roughness: 0.25,
+    metalness: 0.1,
+    clearcoat: 0.8,
+    clearcoatRoughness: 0.1,
+});
+
+const pMesh = new THREE.Mesh(pGeo, pMat);
+pMesh.scale.setScalar(1.0);
+scene.add(pMesh);
+
+// Create multiple smaller P copies for spiral trail
+const trailPs = [];
+const trailCount = 12;
+for (let i = 0; i < trailCount; i++) {
+    const trailGeo = pGeo.clone();
+    const t = (i + 1) / trailCount;
+    const trailMat = new THREE.MeshPhysicalMaterial({
+        color: i % 2 === 0 ? 0xE30613 : 0xffffff,
+        roughness: 0.4,
+        metalness: 0.0,
+        transparent: true,
+        opacity: 0.15 - t * 0.1,
+        clearcoat: 0.5,
+        clearcoatRoughness: 0.2,
+    });
+    const mesh = new THREE.Mesh(trailGeo, trailMat);
+    mesh.scale.setScalar(0.4 + t * 0.3);
+    scene.add(mesh);
+    trailPs.push(mesh);
+}
+
+// ── GRID ──
+const gridHelper = new THREE.GridHelper(80, 60, 0x1a0000, 0x0a0000);
+gridHelper.position.y = -10;
+gridHelper.material.transparent = true;
+gridHelper.material.opacity = 0.15;
+scene.add(gridHelper);
+
+// ── SCROLL ──
+let scroll = 0, targetScroll = 0;
+const scrollHeight = document.getElementById('scroll-spacer').offsetHeight - innerHeight;
+
+const zones = document.querySelectorAll('.zone');
+const zoneLabel = document.getElementById('zoneLabel');
+const scrollHint = document.getElementById('scrollHint');
+const progressBar = document.getElementById('progressBar');
+
+const zoneNames = ['START', 'GLS GROUP', 'DHL', 'RITUALS', 'HELLOFRESH', 'IKEA', 'VALVE', 'HELSINKI', 'WHY POLITIKEN', 'CONNECT'];
+const zoneThresholds = [0, 0.08, 0.17, 0.26, 0.35, 0.44, 0.53, 0.63, 0.75, 0.88];
+
+let currentZone = 0;
+
+window.addEventListener('scroll', () => {
+    targetScroll = scrollY / scrollHeight;
+}, { passive: true });
+
+window.scrollToZone = function(index) {
+    window.scrollTo({ top: zoneThresholds[index] * scrollHeight, behavior: 'smooth' });
+};
+
+// ── ANIMATION ──
+let prevTime = performance.now() / 1000;
+let elapsed = 0;
+
+function animate() {
+    requestAnimationFrame(animate);
+    const now = performance.now() / 1000;
+    const dt = now - prevTime;
+    prevTime = now;
+    elapsed += dt;
+    const time = elapsed;
+
+    scroll += (targetScroll - scroll) * 0.06;
+
+    // Cursor
+    if (!isMobile) {
+        cursorX += (mouseX - cursorX) * 0.1;
+        cursorY += (mouseY - cursorY) * 0.1;
+        cursorEl.style.left = cursorX + 'px';
+        cursorEl.style.top = cursorY + 'px';
+        cursorDot.style.left = mouseX + 'px';
+        cursorDot.style.top = mouseY + 'px';
+    }
+
+    progressBar.style.width = (scroll * 100) + '%';
+
+    // Zones
+    let newZone = 0;
+    for (let i = zoneThresholds.length - 1; i >= 0; i--) {
+        if (scroll >= zoneThresholds[i] - 0.03) { newZone = i; break; }
+    }
+    if (newZone !== currentZone) {
+        currentZone = newZone;
+        zoneLabel.textContent = zoneNames[currentZone];
+    }
+    zones.forEach((zone, i) => zone.classList.toggle('active', i === currentZone));
+    scrollHint.classList.toggle('hidden', scroll > 0.03);
+    document.querySelector('.zone-marker .num').textContent = String(currentZone + 1).padStart(2, '0');
+
+    // ── MAIN P LOGO ──
+    // Spiral rotation driven by scroll
+    const spiralAngle = scroll * Math.PI * 8; // 4 full rotations over scroll
+    const spiralTilt = Math.sin(scroll * Math.PI * 3) * 0.4;
+
+    pMesh.rotation.y = spiralAngle + time * 0.15;
+    pMesh.rotation.x = spiralTilt + Math.sin(time * 0.2) * 0.1;
+    pMesh.rotation.z = Math.sin(scroll * Math.PI * 2) * 0.3;
+
+    // Gentle float
+    pMesh.position.y = Math.sin(time * 0.3) * 0.5;
+    pMesh.position.x = Math.sin(time * 0.15) * 0.3;
+
+    // Scale pulse
+    const breathe = 1.0 + Math.sin(time * 0.5) * 0.02;
+    pMesh.scale.setScalar(breathe);
+
+    // ── TRAIL Ps - spiral behind main P ──
+    for (let i = 0; i < trailPs.length; i++) {
+        const mesh = trailPs[i];
+        const offset = (i + 1) * 0.12;
+        const trailScroll = Math.max(0, scroll - offset * 0.5);
+        const trailAngle = spiralAngle - (i + 1) * 0.6;
+        const radius = 3 + i * 1.5;
+        const height = Math.sin(trailAngle * 0.5) * (2 + i * 0.5);
+
+        mesh.position.x = Math.sin(trailAngle) * radius;
+        mesh.position.y = height;
+        mesh.position.z = Math.cos(trailAngle) * radius - 5;
+
+        mesh.rotation.y = trailAngle + time * 0.1;
+        mesh.rotation.x = Math.sin(time * 0.15 + i) * 0.3;
+        mesh.rotation.z = Math.cos(time * 0.1 + i * 0.5) * 0.2;
+
+        // Fade based on distance from scroll position
+        const dist = Math.abs(scroll - offset * 0.3);
+        mesh.material.opacity = Math.max(0.02, 0.18 - dist * 0.3 - i * 0.01);
+    }
+
+    // Grid
+    gridHelper.position.z = scroll * -15;
+
+    // Lights
+    redLight.intensity = 1.5 + Math.sin(time * 0.4) * 0.3;
+    coolLight.intensity = 0.4 + Math.cos(time * 0.35) * 0.1;
+
+    // Camera
+    const mx = (mouseX / innerWidth - 0.5) * 2;
+    const my = (mouseY / innerHeight - 0.5) * -2;
+
+    const camAngle = scroll * Math.PI * 3;
+    const camRadius = 16 + Math.sin(scroll * Math.PI * 2) * 4;
+    const camHeight = Math.sin(scroll * Math.PI * 2) * 5 + Math.cos(scroll * Math.PI * 3) * 2;
+
+    camera.position.x = Math.sin(camAngle) * camRadius + mx * 1.2;
+    camera.position.y = camHeight + my * 0.8;
+    camera.position.z = Math.cos(camAngle) * camRadius;
+
+    const lookOffX = Math.sin(scroll * Math.PI * 2.5) * 3;
+    const lookOffY = Math.cos(scroll * Math.PI * 1.5) * 2;
+    camera.lookAt(
+        pMesh.position.x + lookOffX,
+        pMesh.position.y + lookOffY,
+        pMesh.position.z
+    );
+
+    camera.rotateZ(Math.sin(scroll * Math.PI * 2) * 0.03);
+
+    composer.render();
+}
+
+animate();
+
+window.addEventListener('resize', () => {
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+    composer.setSize(innerWidth, innerHeight);
+});
+</script>
+</body>
+</html>
